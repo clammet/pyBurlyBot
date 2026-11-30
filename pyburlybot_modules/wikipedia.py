@@ -1,60 +1,40 @@
+from logging import getLogger
+
+from pyburlybot_modules import wikipedia_api
+from util import Mapping, functionHelp
 from util.event import Event
+from util.http import HTTPError
 from util.types import BotLike
-# wikipedia module. Built using
-# https://github.com/goldsmith/Wikipedia
 
-# because of this I don't think it can be used for generic mediawikis?
 
-from wikipedia import search, page
-from wikipedia.exceptions import DisambiguationError
-from util import functionHelp, Mapping
-
-from random import choice
-
-# Random disambiguous page: (SP: ?) Title - body <URL>
-RESULT_RPL = "%s{0} - {1} <%s>"
+log = getLogger(__name__)
 
 
 def wiki(event: Event, bot: BotLike) -> None:
     """wiki \x02searchterm\x02. Will search Wikipedia for \x02searchterm\x02."""
-    if not event.argument:
+    query = (event.argument or "").strip()
+    if not query:
         return bot.say(functionHelp(wiki))
-    result = search(event.argument, results=1, suggestion=True)
-    if not result[0]:
-        if result[1]:
-            return bot.say("No results found. Did you mean \x02%s\x02?" % result[1])
-        else:
-            return bot.say("No results found.")
-
-    errors = []
-    attempt = 0
-    p = None
     try:
-        p = page(
-            result[0]
-        )  # use preload=True  when it's fixed: https://github.com/goldsmith/Wikipedia/issues/78
-    except DisambiguationError as e:
-        errors.append("Random disambig page: ")
-        while attempt < 3:
-            try:
-                p = page(choice(e.options))
-            except DisambiguationError:
-                pass
-            attempt += 1
-    if not p:
-        return bot.say("Gave up looking for disambiguous entry from disambiguous page.")
+        result = wikipedia_api.search(query)
+    except HTTPError as error:
+        log.warning("Wikipedia lookup failed: %s", error)
+        return bot.say("Wikipedia is unavailable. Try again later.")
 
-    if result[1]:
-        errors.append("(SP: %s?) " % result[1])
-    content = (
-        p.content[:800]
-        .replace("\n", " ")
-        .replace("====", "")
-        .replace("===", "")
-        .replace("==", "")
-    )
+    article = result.article
+    if article is None:
+        if result.suggestion:
+            return bot.say(
+                "No results found. Did you mean \x02%s\x02?" % result.suggestion
+            )
+        return bot.say("No results found.")
 
-    bot.say(RESULT_RPL % ("".join(errors), p.url), strins=[p.title, content], fcfs=True)
+    prefix = "Ambiguous search: " if result.ambiguous else ""
+    if result.suggestion and article.title.casefold() != query.casefold():
+        prefix += "(SP: %s?) " % result.suggestion
+    detail = " - %s" % article.extract if article.extract else ""
+    url = article.url.replace("{", "{{").replace("}", "}}")
+    bot.say("{0}{1}{2} <%s>" % url, strins=[prefix, article.title, detail], fcfs=True)
 
 
 mappings = (Mapping(command=("wiki", "w", "wikipedia"), function=wiki),)

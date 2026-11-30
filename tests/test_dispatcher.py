@@ -5,7 +5,7 @@ from pathlib import Path
 import pickle
 import sys
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -116,9 +116,10 @@ class DispatcherTest(TestCase):
             )
 
     def test_bundled_plugins_do_not_pollute_top_level_names(self) -> None:
-        stdlib_modules = {
-            name: import_module(name) for name in ("random", "time", "wikipedia")
+        original_modules: dict[str, ModuleType | None] = {
+            name: import_module(name) for name in ("random", "time")
         }
+        original_modules["wikipedia"] = sys.modules.get("wikipedia")
         registry = ModuleRegistry()
         module_dir = Path(__file__).resolve().parents[1] / "pyburlybot_modules"
 
@@ -127,8 +128,8 @@ class DispatcherTest(TestCase):
                 registry.import_plugin(module_path.stem)
 
         self.assertEqual(registry.import_errors, {})
-        for name, original in stdlib_modules.items():
-            self.assertIs(sys.modules[name], original)
+        for name, original in original_modules.items():
+            self.assertIs(sys.modules.get(name), original)
             self.assertEqual(
                 registry.imported[name].__name__, "pyburlybot_modules.%s" % name
             )

@@ -16,7 +16,6 @@ ignore = ["ANN401"]
 "pyburlybot_modules/butt.py" = ["S311"]
 "pyburlybot_modules/random.py" = ["S311"]
 "pyburlybot_modules/updaterelaunch.py" = ["S603"]
-"pyburlybot_modules/wikipedia.py" = ["S311"]
 "util/irctools.py" = ["S311"]
 
 [tool.mypy]
