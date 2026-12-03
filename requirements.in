@@ -9,5 +9,5 @@
 # requirements.txt and rejects space-separated option arguments.
 beautifulsoup4==4.15.0
 Hyphenate==1.1.0
-lxml==6.2.0
+lxml==6.2.1
 Twisted[tls]==26.10.0
