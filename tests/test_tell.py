@@ -4,7 +4,7 @@ from typing import Any, cast
 from unittest import TestCase
 from unittest.mock import patch
 
-from pyburlybot_modules.tell import tells
+from pyburlybot_modules.tell import OPTIONS, tells
 from util.event import Event
 from util.types import BotLike
 
@@ -18,6 +18,7 @@ class _FakeUsers:
 class _FakeBot:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self.connection = connection
+        self.options = {"tell": {name: spec[2] for name, spec in OPTIONS.items()}}
         self.said: list[str] = []
         self.pasted: list[str] = []
 
@@ -29,6 +30,9 @@ class _FakeBot:
 
     def getModule(self, name: str) -> Any:
         return _FakeUsers
+
+    def getOption(self, opt: str, *, module: str) -> int:
+        return self.options[module][opt]
 
     def getAddon(self, name: str) -> Any:
         if name != "paste":
@@ -123,6 +127,18 @@ class TellsTest(TestCase):
         self.assertEqual(
             self.bot.said,
             ["Can only replay up to 10 tell batches at once."],
+        )
+
+    def test_configured_replay_limit_overrides_the_default(self) -> None:
+        self.bot.options["tell"]["max_replay_batches"] = 11
+        tells(_event("11"), cast(BotLike, self.bot))
+        self.assertEqual(len(self.bot.said), 3)
+
+        self.bot.said.clear()
+        tells(_event("12"), cast(BotLike, self.bot))
+        self.assertEqual(
+            self.bot.said,
+            ["Can only replay up to 11 tell batches at once."],
         )
 
     def test_undelivered_tells_are_not_replayed(self) -> None:

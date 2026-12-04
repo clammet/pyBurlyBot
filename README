@@ -20,6 +20,15 @@ mandatory on 1 January 2027, but has not yet documented how issued keys are sent
 with requests. Request a key through its API feedback form before that date and
 update this module when Datamuse supplies the integration details.
 
+Tell replay
+-----------
+
+`tells [n]` replays the most recent `n` batches of delivered tells and reminders.
+It replays one batch by default and allows up to 10 per command. Set
+`moduleopts.tell.max_replay_batches` in the JSON config to a positive integer,
+or use the admin command `!config - tell max_replay_batches 20` with your
+configured command prefix.
+
 When schedules
 --------------
 

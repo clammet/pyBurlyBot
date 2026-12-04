@@ -23,6 +23,13 @@ from pyburlybot_modules.remind_common import (
 )
 
 REQUIRES = ("users",)
+OPTIONS = {
+    "max_replay_batches": (
+        int,
+        "Maximum delivery batches per tells command (at least 1).",
+        10,
+    ),
+}
 
 # nick: [batch] <source> msg - time
 TELLFORMAT = "{0}: {1}<{2}> {3} - {4}"
@@ -40,7 +47,6 @@ REMINDFORMAT = "{0}, {1}reminder from {2}: {3} - set {4}, arrived {5}."
 SELFREMINDFORMAT = "{0}, {1}reminder: {2} - set {3}, arrived {4}."
 
 MAX_REMIND_TIME = 157700000  # 5 year
-MAX_REPLAY_BATCHES = 10
 MAX_INLINE_TELLS = 3
 
 
@@ -126,8 +132,7 @@ def deliver_tell(event: Event, bot: BotLike) -> None:
 
 
 def tells(event: Event, bot: BotLike) -> None:
-    """tells [n]. Repeats your n most recent batches of delivered tells/reminds (default: 1, maximum: 10)."""
-    user = bot.getModule("users").resolve_nick(bot, event.nick) or event.nick
+    """tells [n]. Repeats your n most recent batches of delivered tells/reminds (default: 1)."""
     n = 1
     if event.argument:
         try:
@@ -136,10 +141,17 @@ def tells(event: Event, bot: BotLike) -> None:
         except ValueError:
             return bot.say(functionHelp(tells))
         n = max(n, 1)
-        if n > MAX_REPLAY_BATCHES:
-            return bot.say(
-                "Can only replay up to %d tell batches at once." % MAX_REPLAY_BATCHES
-            )
+    max_replay_batches = bot.getOption("max_replay_batches", module="tell")
+    if type(max_replay_batches) is not int or max_replay_batches < 1:
+        return bot.say("Set tell.max_replay_batches to a positive integer.")
+    if n > max_replay_batches:
+        return bot.say(
+            "Can only replay up to %d tell batches at once." % max_replay_batches
+        )
+
+    user = bot.getModule("users").resolve_nick(bot, event.nick) or event.nick
+    # SQLite binds integer parameters as signed 64-bit values.
+    query_limit = min(n, (1 << 63) - 1)
     # batches are delivery groups: every tell delivered in one go shares a toldtime
     tells_to_replay = bot.dbQuery(
         """WITH recent_batches AS (
@@ -152,7 +164,7 @@ def tells(event: Event, bot: BotLike) -> None:
             FROM tell JOIN recent_batches USING (toldtime)
             WHERE tell.user=? AND tell.delivered=1
             ORDER BY tell.toldtime DESC, tell.telltime, tell.id;""",
-        (user, n, user),
+        (user, query_limit, user),
     )
     if not tells_to_replay:
         return bot.say("No delivered tells found.")
