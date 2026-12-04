@@ -1,11 +1,9 @@
 name: Dependency update safety
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
   status:
   workflow_run:
-    workflows: [Renovate]
+    workflows: [CI, Renovate]
     types: [completed]
   workflow_dispatch:
 
@@ -16,15 +14,17 @@ permissions:
   pull-requests: read
   statuses: write
 
-concurrency:
-  group: dependency-update-safety
-  cancel-in-progress: false
-
-
 jobs:
   reconcile:
-    if: github.event_name != 'status' || startsWith(github.event.context, 'renovate/')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'status' && startsWith(github.event.context, 'renovate/')) ||
+      (github.event_name == 'workflow_run' &&
+        (github.event.workflow_run.name == 'Renovate' || github.event.workflow_run.event == 'pull_request'))
+    concurrency:
+      group: dependency-update-safety
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: yuzuyuzuyu/repo-automation/actions/readiness@bb98863d90c926470494cf9f8bcdb2e50964185f # v1.0.42
+      - uses: yuzuyuzuyu/repo-automation/actions/readiness@bb98863d90c926470494cf9f8bcdb2e50964185f # v1.0.42
