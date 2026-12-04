@@ -1,0 +1,26 @@
+name: CI test
+description: Run the shared CI steps for the test job.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        # python_runtime.py synchronizes this with the pinned Docker image.
+        python-version: "3.15.2"
+
+    - name: Verify Python runtime settings
+      shell: bash -e {0}
+      run: python python_runtime.py --check
+
+    - name: Install pinned dependencies
+      shell: bash -e {0}
+      run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+    - shell: bash -e {0}
+      run: ruff check .
+
+    - shell: bash -e {0}
+      run: ruff format --check .
+
+    - shell: bash -e {0}
+      run: mypy .

@@ -3,7 +3,7 @@ name: Dependency update safety
 on:
   status:
   workflow_run:
-    workflows: [CI, Renovate]
+    workflows: [PR CI, Renovate]
     types: [completed]
   workflow_dispatch:
 
