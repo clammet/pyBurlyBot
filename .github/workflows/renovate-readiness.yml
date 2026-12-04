@@ -27,4 +27,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: yuzuyuzuyu/repo-automation/actions/readiness@a184cdca98183a6ee73884aba3aeadca38e411c4 # v1.0.41
+    - uses: yuzuyuzuyu/repo-automation/actions/readiness@bb98863d90c926470494cf9f8bcdb2e50964185f # v1.0.42
