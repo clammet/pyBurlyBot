@@ -68,10 +68,10 @@ per image; revisit it if we start tracking older tags.
 The digest-pinned Python image in `Dockerfile` drives runtime upgrades. Renovate
 does not update the CI Python version independently. When an image update is
 eligible, its post-upgrade task runs `python_runtime.py --write` to synchronize
-CI's exact Python version, Ruff's target (one Python minor behind), and the
-documented lockfile compilation commands. A Python minor upgrade regenerates
-both hashed lockfiles for the new minor, then formats Python files for the new
-Ruff target. Package pins in the `.in` files remain unchanged.
+the Python pin in `.github/actions/ci-test/action.yml`, Ruff's target (one
+Python minor behind), and the documented lockfile compilation commands. A Python
+minor upgrade regenerates both hashed lockfiles for the new minor, then formats
+Python files for the new Ruff target. Package pins in the `.in` files remain unchanged.
 
 The runner permits only the three exact commands needed to create a project
 venv, install hashed development dependencies, and run the synchronizer.
@@ -97,9 +97,10 @@ apply; other dependencies retain their age requirements.
 
 ## Merge policy
 
-- CI (`.github/workflows/ci.yml`: `test` = Ruff/mypy against the lockfiles,
-  `docker-build` = full runtime image build followed by unit tests inside that
-  image) runs on every PR. Unit tests use the image's non-root user, Python venv,
+- PR CI runs `test` and `docker-build` on every pull request. `test` runs
+  Ruff and mypy against the lockfiles. `docker-build` builds the runtime image
+  and runs unit tests inside it. Main CI runs the same jobs after a push.
+  Unit tests use the image's non-root user, Python venv,
   runtime dependencies and OS timezone data, with external networking disabled.
   Both jobs are required status checks in the `main` ruleset.
 - Publication waits for CI, builds its final runtime image, runs the unit suite

@@ -78,7 +78,7 @@
           "python": true
         },
         "fileFilters": [
-          ".github/workflows/ci.yml",
+          ".github/actions/ci-test/action.yml",
           "pyproject.toml",
           "requirements*.in",
           "requirements*.txt",

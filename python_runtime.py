@@ -8,6 +8,9 @@ import subprocess
 import sys
 
 
+CI_PYTHON_ACTION = ".github/actions/ci-test/action.yml"
+
+
 @dataclass(frozen=True)
 class PythonRuntime:
     version: str
@@ -45,14 +48,14 @@ def _replace(source: str, pattern: str, value: str, name: str) -> str:
 def expected_settings(root: Path, runtime: PythonRuntime) -> dict[str, str]:
     settings = {}
     for name in (
-        ".github/workflows/ci.yml",
+        CI_PYTHON_ACTION,
         "pyproject.toml",
         "requirements.in",
         "requirements-dev.in",
         "docs/dependencies.md",
     ):
         source = (root / name).read_text()
-        if name == ".github/workflows/ci.yml":
+        if name == CI_PYTHON_ACTION:
             source = _replace(
                 source,
                 r'(?m)^(\s*python-version: ")\d+\.\d+\.\d+(?=")',

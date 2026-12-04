@@ -9,6 +9,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from python_runtime import (
+    CI_PYTHON_ACTION,
     PythonRuntime,
     compile_lockfiles,
     read_runtime,
@@ -26,7 +27,7 @@ class PythonRuntimeTest(TestCase):
         self.root = Path(temporary.name)
         for name in (
             "Dockerfile",
-            ".github/workflows/ci.yml",
+            CI_PYTHON_ACTION,
             "pyproject.toml",
             "requirements.in",
             "requirements-dev.in",
@@ -68,12 +69,12 @@ class PythonRuntimeTest(TestCase):
         run.assert_not_called()
 
     def test_ci_only_upgrade_is_rejected_without_changing_files(self) -> None:
-        path = self.root / ".github/workflows/ci.yml"
+        path = self.root / CI_PYTHON_ACTION
         source = path.read_text().replace(
             'python-version: "3.14.7"', 'python-version: "3.15.1"'
         )
         path.write_text(source)
-        self.assertEqual(synchronize(self.root), [".github/workflows/ci.yml"])
+        self.assertEqual(synchronize(self.root), [CI_PYTHON_ACTION])
         self.assertEqual(path.read_text(), source)
 
     def test_minor_upgrade_synchronizes_settings_and_regenerates_locks(self) -> None:
@@ -102,7 +103,7 @@ class PythonRuntimeTest(TestCase):
         self.assertEqual(configuration["tool"]["ruff"]["target-version"], "py314")
         self.assertIn(
             'python-version: "3.15.1"',
-            (self.root / ".github/workflows/ci.yml").read_text(),
+            (self.root / CI_PYTHON_ACTION).read_text(),
         )
 
     def test_skipped_minor_upgrades_derive_the_correct_ruff_target(self) -> None:
@@ -118,9 +119,7 @@ class PythonRuntimeTest(TestCase):
     def test_patch_upgrade_keeps_the_locks_and_ruff_target(self) -> None:
         self._set_version("3.14.8")
         with patch("python_runtime.subprocess.run") as run:
-            self.assertEqual(
-                synchronize(self.root, write=True), [".github/workflows/ci.yml"]
-            )
+            self.assertEqual(synchronize(self.root, write=True), [CI_PYTHON_ACTION])
         run.assert_not_called()
         self.assertEqual(synchronize(self.root), [])
 
