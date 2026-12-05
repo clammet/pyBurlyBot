@@ -22,4 +22,4 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-    - uses: yuzuyuzuyu/repo-automation/actions/watchdog@bb98863d90c926470494cf9f8bcdb2e50964185f # v1.0.42
+    - uses: yuzuyuzuyu/repo-automation/actions/watchdog@ee05f8874bd245180bcdaa5b2f81f688d56f7da9 # v1.0.45
