@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   renovate:
-    uses: yuzuyuzuyu/repo-automation/.github/workflows/renovate-runner.yml@483ab82342cf6989d122f2d6f11ab959b1c319d1 # v1.0.52
+    uses: yuzuyuzuyu/repo-automation/.github/workflows/renovate-runner.yml@e2ffcc33fafbb31ffd5a2bcc232bf122f81eea46 # v1.0.54
     with:
       app-client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
       native-automerge: true
