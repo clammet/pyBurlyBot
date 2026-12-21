@@ -178,5 +178,17 @@ def google_youtube_details(bot: BotLike, video_id: str) -> dict[str, Any] | None
     return items[0] if items and isinstance(items[0], dict) else None
 
 
+def google_youtube_thumbnail(bot: BotLike, video_id: str) -> str | None:
+    video = google_youtube_details(bot, video_id)
+    if not video:
+        return None
+    thumbnails = video.get("snippet", {}).get("thumbnails", {})
+    for size in ("maxres", "standard", "high", "medium", "default"):
+        url = thumbnails.get(size, {}).get("url")
+        if isinstance(url, str) and url:
+            return url
+    return None
+
+
 def init(bot: BotLike) -> bool:
     return True

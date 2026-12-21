@@ -136,6 +136,7 @@ TEST_COMMANDS: tuple[TestCommand, ...] = (
     TestCommand("words", "spell", "mispeling"),
     TestCommand("words", "syn", "test"),
     TestCommand("youtube", "youtube", "pyBurlyBot"),
+    TestCommand("youtube", "ytthumb", "jNQXAC9IVRw"),
 )
 
 

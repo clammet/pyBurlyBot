@@ -28,12 +28,18 @@ THREEDEE = "\x034,11\x023\x0311,4\x1fD\x0f"
 DURATION_FORMATS = ["PT%HH%MM%SS", "PT%MM%SS", "PT%SS"]
 
 
+VIDEO_ID = recompile(r"[a-zA-Z0-9_-]{11}")
+VIDEO_URL = recompile(
+    r"\bhttps?://(?:(?:www|m|music)\.)?"
+    r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|(?:shorts|embed|live)/))"
+    rf"({VIDEO_ID.pattern})(?![a-zA-Z0-9_-])",
+    IGNORECASE,
+)
+
+
 def seen_video(event: Event, bot: BotLike) -> None:
-    # verify ID exists:
-    # TODO: is this bad? I can't find reference of "regs" in re docs but it seems to hold what I want
-    match = event.regex_match
-    id = match.group(1)
-    if id and bot.getModule("googleapi").google_youtube_check(bot, id):
+    id = VIDEO_URL.findall(event.regex_match.string)[-1]
+    if bot.getModule("googleapi").google_youtube_check(bot, id):
         bot.dbQuery(
             """INSERT OR REPLACE INTO youtubeseen (source, id)
             VALUES (?,?);""",
@@ -57,19 +63,38 @@ def _process_duration(s: str) -> str:
         return "?:??"
 
 
+def _last_video_id(event: Event, bot: BotLike) -> str | None:
+    row = bot.dbQuery(
+        "SELECT id FROM youtubeseen WHERE source=?;",
+        (event.target,),
+        fetchone,
+    )
+    if not row:
+        bot.say("Haven't seen any youtubes in here.")
+        return None
+    return row["id"]
+
+
+def youtube_thumbnail(event: Event, bot: BotLike) -> None:
+    """ytthumb [video ID or URL] returns the largest thumbnail, defaulting to the last video seen here."""
+    video_id: str | None = (event.argument or "").strip()
+    if not video_id:
+        video_id = _last_video_id(event, bot)
+        if not video_id:
+            return
+    elif not VIDEO_ID.fullmatch(video_id):
+        match = VIDEO_URL.match(video_id)
+        if not match:
+            return bot.say("Expected a YouTube video ID or URL.")
+        video_id = match.group(1)
+    url = bot.getModule("googleapi").google_youtube_thumbnail(bot, video_id)
+    bot.say(url or f"No thumbnail found for ({video_id}).")
+
+
 def show_youtube_info(event: Event, bot: BotLike) -> None:
-    if not event.argument:
-        row = bot.dbQuery(
-            """SELECT id FROM youtubeseen
-                                WHERE source=?;""",
-            (event.target,),
-            fetchone,
-        )
-        if not row:
-            return bot.say("Haven't seen any youtubes in here.")
-        id = row["id"]
-    else:
-        id = event.argument
+    id = event.argument or _last_video_id(event, bot)
+    if not id:
+        return
     result = bot.getModule("googleapi").google_youtube_details(bot, id)
     if result is None:
         return bot.say("No video found for (%s)." % id)
@@ -153,19 +178,6 @@ def init(bot: BotLike) -> bool:
 # mappings to methods
 mappings = (
     Mapping(command=("youtube", "yt"), function=youtube),
-    Mapping(
-        types=["privmsged"],
-        regex=recompile(
-            r"\bhttps?\://(?:www\.)?youtu\.be\/([a-zA-Z0-9_-]{11}).*\b", IGNORECASE
-        ),
-        function=seen_video,
-    ),
-    Mapping(
-        types=["privmsged"],
-        regex=recompile(
-            r"\bhttps?\://(?:www\.)?youtube\.com\/.*v\=([a-zA-Z0-9_-]{11}).*\b",
-            IGNORECASE,
-        ),
-        function=seen_video,
-    ),
+    Mapping(command=("ytthumb", "ytt"), function=youtube_thumbnail),
+    Mapping(types=["privmsged"], regex=VIDEO_URL, function=seen_video),
 )
