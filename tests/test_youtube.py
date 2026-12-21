@@ -6,6 +6,27 @@ from util.event import Event
 
 
 class YoutubeTests(TestCase):
+    def test_shorts_in_mixed_message_preserve_last_video_history(self) -> None:
+        bot = Mock()
+        message = (
+            "video: https://youtube.com/shorts/P45cmvvAO2Q "
+            "https://m.youtube.com/shorts/abc-123_XYZ?si=share "
+            "https://www.youtube.com/watch?v=abcdefghijk"
+        )
+        event = Event(
+            "privmsged", target="#test", regex_match=youtube.VIDEO_URL.search(message)
+        )
+        youtube.seen_video(event, bot)
+
+        bot.say.assert_called_once_with(
+            "https://www.youtube.com/watch?v=P45cmvvAO2Q "
+            "https://www.youtube.com/watch?v=abc-123_XYZ"
+        )
+        bot.getModule.return_value.google_youtube_check.assert_called_once_with(
+            bot, "abcdefghijk"
+        )
+        self.assertEqual(bot.dbQuery.call_args.args[1], ("#test", "abcdefghijk"))
+
     def test_thumbnail_falls_back_to_best_available_size(self) -> None:
         thumbnails = {
             "medium": {"url": "medium.jpg"},

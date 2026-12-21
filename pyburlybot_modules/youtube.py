@@ -31,19 +31,28 @@ DURATION_FORMATS = ["PT%HH%MM%SS", "PT%MM%SS", "PT%SS"]
 VIDEO_ID = recompile(r"[a-zA-Z0-9_-]{11}")
 VIDEO_URL = recompile(
     r"\bhttps?://(?:(?:www|m|music)\.)?"
-    r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|(?:shorts|embed|live)/))"
-    rf"({VIDEO_ID.pattern})(?![a-zA-Z0-9_-])",
+    r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^\s#]*&)?v=|(?P<shorts>shorts)/|embed/|live/))"
+    rf"(?P<video_id>{VIDEO_ID.pattern})(?![a-zA-Z0-9_-])",
     IGNORECASE,
 )
 
 
 def seen_video(event: Event, bot: BotLike) -> None:
-    id = VIDEO_URL.findall(event.regex_match.string)[-1]
-    if bot.getModule("googleapi").google_youtube_check(bot, id):
+    videos = list(VIDEO_URL.finditer(event.regex_match.string))
+    watch_urls = [
+        f"https://www.youtube.com/watch?v={video['video_id']}"
+        for video in videos
+        if video["shorts"]
+    ]
+    if watch_urls:
+        bot.say(" ".join(watch_urls))
+
+    video_id = videos[-1]["video_id"]
+    if bot.getModule("googleapi").google_youtube_check(bot, video_id):
         bot.dbQuery(
             """INSERT OR REPLACE INTO youtubeseen (source, id)
             VALUES (?,?);""",
-            (event.target, id),
+            (event.target, video_id),
         )
 
 
@@ -86,7 +95,7 @@ def youtube_thumbnail(event: Event, bot: BotLike) -> None:
         match = VIDEO_URL.match(video_id)
         if not match:
             return bot.say("Expected a YouTube video ID or URL.")
-        video_id = match.group(1)
+        video_id = match["video_id"]
     url = bot.getModule("googleapi").google_youtube_thumbnail(bot, video_id)
     bot.say(url or f"No thumbnail found for ({video_id}).")
 
