@@ -119,6 +119,7 @@ TEST_COMMANDS: tuple[TestCommand, ...] = (
     TestCommand("random", "coinflip"),
     TestCommand("simplecommands", "simplecommands", "microirc-unknown"),
     TestCommand("state", "state", "network"),
+    TestCommand("steam", "steam", "Portal 2"),
     TestCommand("tell", "tell", "{nick} harness test"),
     TestCommand("tell", "remind", "microirc-nobody at invalid-date harness test"),
     TestCommand("tell", "tells"),

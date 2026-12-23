@@ -29,6 +29,35 @@ It replays one batch by default and allows up to 10 per command. Set
 or use the admin command `!config - tell max_replay_batches 20` with your
 configured command prefix.
 
+Steam games
+-----------
+
+Load `steam` to search the Steam store without an API key. With `.` as the
+command prefix, `.steam Portal` prefers an exact title match, then falls back
+to Steam's first ranked app. The reply includes regional prices, reviews,
+release date, developer, publisher and a short description. It ends with a
+short Steam store link such as `https://s.team/a/400`. Reviews show
+Steam's label and percentage positive for the last 30 days followed by the
+overall score, e.g. `Mixed (58%)/Very Positive (89%)`. If Steam supplies no
+known label, only the percentage appears. Missing prices or scores appear as `N/A`.
+
+Prices start with USD. Use `.steam addcurrency AUD` to add the Australian store
+and `.steam removecurrency AUD` to remove it. Run `.steam addcurrency` without a
+code to see supported currencies. Each channel or private-message nick has its
+own saved list per network. The limit is six currencies including USD, since
+each extra store needs a request and replies fit on one IRC line.
+
+Free games show `[Free]` once. During a sale, `$4.99USD -50% ($2.99)` means
+Steam Index has recorded a low of $2.99 on the US Steam store. The low covers
+the period Steam Index has tracked that game in that currency.
+
+For historical lows, add `steam_index_api` to `modules`, create a key at
+https://steamidx.com/settings/api and set `moduleopts.steam_index_api.API_KEY`
+in the private bot configuration. Reload the bot. Each discounted currency
+uses one request to the price history endpoint at https://steamidx.com/api-docs.
+If the key or history is unavailable, or the current price beats the recorded
+low, the reply omits the parenthesized amount. Current prices come from Steam.
+
 When schedules
 --------------
 
@@ -251,10 +280,8 @@ python microirc_harness.py --port 0 --command 'md5 microIRC' --verbose
 
 `microirc_harness.conf` is the committed, secret-free configuration template.
 It points at the loopback microIRC server and enables the production commands
-and their helper modules. The harness excludes explicit example/debug modules,
-the deprecated Steam and Weather Underground integrations, the Rizon-specific
-nick recovery module, the redundant remote paste provider, and the source-tree
-updater.
+and their helper modules. See `EXCLUDED_HARNESS_MODULES` in
+`microirc_harness.py` for exceptions.
 
 At runtime, database, search-index, paste, and generated-config files live in a
 private temporary directory. If root `BurlyBot.json` exists, only the `API_KEY`
