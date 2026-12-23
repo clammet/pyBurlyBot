@@ -122,7 +122,7 @@ def steam(event: Event, bot: BotLike) -> None:
 
     lows = _historical_lows(bot, game)
     prices = _prices(game, lows)
-    #attribution = " Data from Steam Index https://steamidx.com" if lows else ""
+    # attribution = " Data from Steam Index https://steamidx.com" if lows else ""
     attribution = ""
     suffix = f"{attribution} https://s.team/a/{game.appid}"
     reviews = f"{_score(game.recent)}/{_score(game.overall)}"
