@@ -44,7 +44,7 @@ def add_groupalias(qfunc: DatabaseQuery, source: str, alias: str) -> None:
 
 def alias_list(qfunc: DatabaseQuery, nick: str) -> list[str]:
     result = qfunc("""SELECT alias FROM alias WHERE user = ?;""", (nick,))
-    return [row["alias"] for row in result]
+    return sorted((row["alias"] for row in result), key=str.casefold)
 
 
 def group_list(qfunc: DatabaseQuery, group: str) -> list[str]:
