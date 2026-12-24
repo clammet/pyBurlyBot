@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - name: Verify the current revision and its CI
         id: gate
-        uses: yuzuyuzuyu/repo-automation/actions/publication@704c1e8a5b8aafb3767e3ddc1c6a697e533d8663 # v1.0.55
+        uses: yuzuyuzuyu/repo-automation/actions/publication@73c92c8671842a2bc003f653ceedac49367d7a5d # v1.0.56
 
   build:
     if: needs.publication-ready.outputs.ready == 'true'
