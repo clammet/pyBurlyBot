@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-    - uses: yuzuyuzuyu/repo-automation/actions/security-scan@2d865ccfd26770050985ce18e839a58c6abc0bf3 # v1.0.57
+    - uses: yuzuyuzuyu/repo-automation/actions/security-scan@f621f9a98c49d12b779656a3c9106caec6e66579 # v1.0.58
       with:
         upload-sarif: 'true'
         rebuild-workflow: docker-image.yml
