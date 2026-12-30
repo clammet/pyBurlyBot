@@ -15,7 +15,7 @@ def remove_elon(event: Event, bot: BotLike) -> None:
 mappings = (
     Mapping(
         types=["privmsged"],
-        regex=recompile(r"https?://(?:x\.com|twitter\.com)/(\S+)", IGNORECASE),
+        regex=recompile(r"https?://(?:x|twitter|fixvx)\.com/(\S+)", IGNORECASE),
         function=remove_elon,
     ),
 )
